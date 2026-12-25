@@ -1,10 +1,15 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
+import { CheckCircle2, LogOut } from "lucide-react";
 import { PublicOrderShell } from "@/components/qr-ordering/public-order-shell";
+import {
+  GuestOtpLoginCard,
+  type GuestCustomerSession,
+} from "@/components/qr-ordering/guest-otp-login-card";
 import { AppCard } from "@/components/cards/app-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
@@ -63,6 +68,8 @@ export function PublicOrderCheckoutView({
   const summary = useMemo(() => displaySummary(items), [items]);
   const [isPending, startTransition] = useTransition();
   const [idempotencyKey] = useState(() => createIdempotencyKey());
+  const [guestCustomer, setGuestCustomer] = useState<GuestCustomerSession | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
 
   const form = useForm({
     defaultValues: {
@@ -73,6 +80,34 @@ export function PublicOrderCheckoutView({
       paymentPlaceholder: "pay-later" as const,
     },
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public/order/auth", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.authenticated && data?.customer) {
+          setGuestCustomer(data.customer);
+          form.setValue("guestName", data.customer.name);
+          form.setValue("guestPhone", data.customer.phone);
+        }
+        setAuthLoaded(true);
+      })
+      .catch(() => {
+        if (!cancelled) setAuthLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [form]);
+
+  async function handleGuestLogout() {
+    await fetch("/api/public/order/auth", { method: "DELETE" });
+    setGuestCustomer(null);
+    form.setValue("guestName", "");
+    form.setValue("guestPhone", "");
+  }
 
   const linePayload = useMemo(
     () =>
@@ -127,11 +162,15 @@ export function PublicOrderCheckoutView({
       <form
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => {
+          if (!guestCustomer) {
+            toast.error("Please verify your name & phone number with OTP first");
+            return;
+          }
           const payload = {
             tableToken,
-            guestName: values.guestName,
-            guestPhone: values.guestPhone,
-            guestEmail: values.guestEmail,
+            guestName: guestCustomer.name,
+            guestPhone: guestCustomer.phone,
+            guestEmail: "",
             notes: values.notes,
             paymentPlaceholder: values.paymentPlaceholder,
             idempotencyKey,
@@ -159,37 +198,65 @@ export function PublicOrderCheckoutView({
           });
         })}
       >
+        {!authLoaded ? (
+          <div className="h-32 animate-pulse rounded-2xl border border-border/60 bg-card/60" />
+        ) : !guestCustomer ? (
+          <GuestOtpLoginCard
+            tableToken={tableToken}
+            title="Verify with Name & Phone"
+            subtitle="One-time OTP login — next time you scan, you stay logged in automatically."
+            onSuccess={(customer) => {
+              setGuestCustomer(customer);
+              form.setValue("guestName", customer.name);
+              form.setValue("guestPhone", customer.phone);
+            }}
+          />
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <div>
+                <p className="text-sm font-semibold">{guestCustomer.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  Verified · {guestCustomer.phone}
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleGuestLogout}
+              className="rounded-xl text-xs text-muted-foreground"
+            >
+              <LogOut className="mr-1.5 size-3.5" />
+              Switch
+            </Button>
+          </div>
+        )}
+
         <AppCard
-          title="Your details"
-          description="Optional — you can order anonymously"
+          title="Order options"
           contentClassName="grid gap-3 sm:grid-cols-2"
         >
           <label className="space-y-1 text-sm sm:col-span-2">
-            <span className="font-medium">Name (optional)</span>
-            <Input className="rounded-xl" {...form.register("guestName")} />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Phone (optional)</span>
-            <Input className="rounded-xl" {...form.register("guestPhone")} />
-          </label>
-          <label className="space-y-1 text-sm">
-            <span className="font-medium">Email (optional)</span>
-            <Input className="rounded-xl" {...form.register("guestEmail")} />
-          </label>
-          <label className="space-y-1 text-sm sm:col-span-2">
-            <span className="font-medium">Payment (placeholder)</span>
+            <span className="font-medium">Payment method</span>
             <select
               className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
               {...form.register("paymentPlaceholder")}
             >
               <option value="pay-later">Pay later</option>
               <option value="counter">Pay at counter</option>
-              <option value="online">Online (placeholder)</option>
+              <option value="online">Pay Online (UPI / Card)</option>
             </select>
           </label>
           <label className="space-y-1 text-sm sm:col-span-2">
             <span className="font-medium">Order notes</span>
-            <Input className="rounded-xl" {...form.register("notes")} />
+            <Input
+              className="rounded-xl"
+              placeholder="Less spicy, extra napkins..."
+              {...form.register("notes")}
+            />
           </label>
         </AppCard>
 
@@ -211,8 +278,16 @@ export function PublicOrderCheckoutView({
           </div>
         </AppCard>
 
-        <Button type="submit" className="w-full rounded-xl" disabled={isPending}>
-          {isPending ? "Placing order…" : "Place order"}
+        <Button
+          type="submit"
+          className="h-11 w-full rounded-xl font-medium"
+          disabled={isPending || !guestCustomer}
+        >
+          {isPending
+            ? "Placing order…"
+            : !guestCustomer
+              ? "Verify OTP above to Place Order"
+              : "Place order"}
         </Button>
 
         <p className="text-center text-xs text-muted-foreground">

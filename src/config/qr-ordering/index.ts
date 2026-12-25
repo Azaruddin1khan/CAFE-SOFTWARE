@@ -51,7 +51,7 @@ export function buildPublicMenuPath(
 
 export function buildPublicOrderPath(
   tableToken: string,
-  segment?: "cart" | "checkout" | "confirmation"
+  segment?: "cart" | "checkout" | "confirmation" | "history"
 ) {
   const base = `/order/${encodeURIComponent(tableToken)}`;
   return segment ? `${base}/${segment}` : base;

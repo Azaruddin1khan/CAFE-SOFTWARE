@@ -79,7 +79,7 @@ export function PublicOrderCartView({
                       <p className="font-medium">{item.name}</p>
                       <p className="text-sm text-muted-foreground">
                         {formatMoney(item.price, currency)} each
-                        <span className="ml-1 text-[11px]">(display only)</span>
+                        {/* unit price */}
                       </p>
                       {item.customizations?.length ? (
                         <p className="mt-1 text-xs text-muted-foreground">

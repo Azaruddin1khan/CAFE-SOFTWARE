@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
-import { ShoppingBag, Utensils } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ShoppingBag, UserCheck, Utensils } from "lucide-react";
 import { useGuestCartStore } from "@/store/guest-cart-store";
 import {
   buildPublicOrderPath,
@@ -18,7 +18,7 @@ type PublicOrderShellProps = {
   tableLabel: string;
   currency?: string;
   children: React.ReactNode;
-  active?: "menu" | "cart" | "checkout" | "confirmation" | "status";
+  active?: "menu" | "cart" | "checkout" | "history" | "confirmation" | "status";
 };
 
 export function PublicOrderShell({
@@ -31,6 +31,7 @@ export function PublicOrderShell({
   children,
   active = "menu",
 }: PublicOrderShellProps) {
+  const [guestName, setGuestName] = useState<string | null>(null);
   const setOrderingContext = useGuestCartStore(
     (state) => state.setOrderingContext
   );
@@ -40,6 +41,21 @@ export function PublicOrderShell({
   const lastTrackingToken = useGuestCartStore(
     (state) => state.lastTrackingToken
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public/order/auth", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data?.authenticated && data?.customer?.name) {
+          setGuestName(data.customer.name);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setOrderingContext({
@@ -75,6 +91,11 @@ export function PublicOrderShell({
       href: buildPublicOrderPath(tableToken, "checkout"),
       label: "Checkout",
     },
+    {
+      id: "history" as const,
+      href: buildPublicOrderPath(tableToken, "history"),
+      label: "Orders",
+    },
   ];
 
   return (
@@ -103,11 +124,21 @@ export function PublicOrderShell({
               </p>
             </div>
           </div>
-          <Link
-            href={buildPublicOrderPath(tableToken, "cart")}
-            className="relative inline-flex size-10 items-center justify-center rounded-xl border border-border bg-card"
-            aria-label="Open cart"
-          >
+          <div className="flex items-center gap-2">
+            {guestName ? (
+              <Link
+                href={buildPublicOrderPath(tableToken, "history")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
+              >
+                <UserCheck className="size-3.5" />
+                <span className="max-w-[90px] truncate">{guestName}</span>
+              </Link>
+            ) : null}
+            <Link
+              href={buildPublicOrderPath(tableToken, "cart")}
+              className="relative inline-flex size-10 items-center justify-center rounded-xl border border-border bg-card transition-colors hover:bg-accent"
+              aria-label="Open cart"
+            >
             <ShoppingBag className="size-4" />
             {itemCount > 0 ? (
               <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
@@ -115,6 +146,7 @@ export function PublicOrderShell({
               </span>
             ) : null}
           </Link>
+          </div>
         </div>
         <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2">
           {links.map((link) => (

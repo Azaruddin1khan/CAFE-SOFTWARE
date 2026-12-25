@@ -166,28 +166,25 @@ export function PublicOrderMenuView({ payload }: PublicOrderMenuViewProps) {
                     return (
                       <article
                         key={item.id}
-                        className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
+                        className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-150 hover:border-primary/40 hover:shadow-md"
                       >
                         <button
                           type="button"
                           className="text-left"
                           onClick={() => setSelectedItem(item)}
                         >
-                          <div className="relative aspect-[16/10] bg-muted">
-                            {item.image ? (
-                              // eslint-disable-next-line @next/next/no-img-element
+                          {item.image ? (
+                            <div className="relative aspect-[16/10] bg-muted">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={item.image}
                                 alt=""
                                 className="size-full object-cover"
                                 loading="lazy"
                               />
-                            ) : (
-                              <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
-                                No image
-                              </div>
-                            )}
-                            <div className="absolute left-2 top-2 flex flex-wrap gap-1">
+                            </div>
+                          ) : null}
+                          <div className="flex flex-wrap gap-1.5 px-3.5 pt-3">
                               {item.isVeg ? (
                                 <DsBadge variant="success" size="sm">
                                   <Leaf className="mr-1 size-3" aria-hidden />
@@ -209,9 +206,8 @@ export function PublicOrderMenuView({ payload }: PublicOrderMenuViewProps) {
                                   Unavailable
                                 </DsBadge>
                               ) : null}
-                            </div>
                           </div>
-                          <div className="space-y-1 p-3 pb-0">
+                          <div className="space-y-1 px-3.5 pb-1 pt-2">
                             <h3 className="text-sm font-semibold leading-tight">
                               {item.name}
                             </h3>
