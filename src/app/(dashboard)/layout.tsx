@@ -1,8 +1,25 @@
 import type { ReactNode } from "react";
+import { unstable_cache } from "next/cache";
 import { DashboardLayout } from "@/components/layout";
 import { requireAuth } from "@/lib/auth/session";
 import { connectToDatabase } from "@/lib/database/connection";
 import { RestaurantModel } from "@/models/restaurant";
+
+const getCachedRestaurantName = unstable_cache(
+  async (restaurantId: string): Promise<string | undefined> => {
+    try {
+      await connectToDatabase();
+      const restaurant = await RestaurantModel.findById(restaurantId)
+        .select("name")
+        .lean();
+      return restaurant?.name || undefined;
+    } catch {
+      return undefined;
+    }
+  },
+  ["dashboard-restaurant-name"],
+  { revalidate: 60 }
+);
 
 export default async function DashboardGroupLayout({
   children,
@@ -10,23 +27,9 @@ export default async function DashboardGroupLayout({
   children: ReactNode;
 }) {
   const session = await requireAuth();
-  let restaurantName: string | undefined;
-
-  if (session.user.restaurantId) {
-    try {
-      await connectToDatabase();
-      const restaurant = await RestaurantModel.findById(
-        session.user.restaurantId
-      )
-        .select("name")
-        .lean();
-      if (restaurant?.name) {
-        restaurantName = restaurant.name;
-      }
-    } catch {
-      // Fallback to default app name if restaurant lookup fails
-    }
-  }
+  const restaurantName = session.user.restaurantId
+    ? await getCachedRestaurantName(session.user.restaurantId)
+    : undefined;
 
   return (
     <DashboardLayout restaurantName={restaurantName}>

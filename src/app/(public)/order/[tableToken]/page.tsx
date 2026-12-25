@@ -13,7 +13,11 @@ export default async function PublicOrderMenuPage({ params }: PageProps) {
   const { tableToken: raw } = await params;
   const tableToken = decodeURIComponent(raw);
 
-  const session = await resolveOrderingSession(tableToken);
+  const [session, menu] = await Promise.all([
+    resolveOrderingSession(tableToken),
+    getOrderingMenuByToken(tableToken),
+  ]);
+
   if (!session.success) {
     return (
       <OrderUnavailableView
@@ -23,7 +27,6 @@ export default async function PublicOrderMenuPage({ params }: PageProps) {
     );
   }
 
-  const menu = await getOrderingMenuByToken(tableToken);
   if (!menu.success) {
     return (
       <OrderUnavailableView

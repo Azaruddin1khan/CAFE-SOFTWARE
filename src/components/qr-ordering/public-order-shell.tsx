@@ -43,12 +43,26 @@ export function PublicOrderShell({
   );
 
   useEffect(() => {
+    try {
+      const cached = sessionStorage.getItem("df_guest_name");
+      if (cached) {
+        setGuestName(cached);
+        return;
+      }
+    } catch {
+      // ignore storage errors
+    }
     let cancelled = false;
     fetch("/api/public/order/auth", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (!cancelled && data?.authenticated && data?.customer?.name) {
           setGuestName(data.customer.name);
+          try {
+            sessionStorage.setItem("df_guest_name", data.customer.name);
+          } catch {
+            // ignore
+          }
         }
       })
       .catch(() => {});

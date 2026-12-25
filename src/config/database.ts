@@ -9,10 +9,10 @@ export const databaseConfig = {
   dbName: process.env.MONGODB_DB_NAME?.trim() || undefined,
   options: {
     bufferCommands: false as const,
-    maxPoolSize: 50,
-    minPoolSize: 10,
+    maxPoolSize: 10,
+    minPoolSize: 1,
     serverSelectionTimeoutMS: 5000,
-    socketTimeoutMS: 45000,
+    socketTimeoutMS: 30000,
     family: 4 // IPv4, skip trying IPv6
   },
   /** Soft timeout hint for health checks (ms) */
