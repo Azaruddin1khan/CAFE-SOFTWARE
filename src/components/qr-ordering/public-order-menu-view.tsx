@@ -1,12 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Leaf, Search, Star } from "lucide-react";
+import { Minus, Plus, Search, UtensilsCrossed } from "lucide-react";
 import Link from "next/link";
 import { PublicOrderShell } from "@/components/qr-ordering/public-order-shell";
 import { OrderItemSheet } from "@/components/qr-ordering/order-item-sheet";
 import { EmptyState } from "@/components/common/empty-state";
-import { DsBadge } from "@/components/badges/ds-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buildPublicOrderPath } from "@/config/qr-ordering";
@@ -38,6 +37,8 @@ function displayPrice(item: MenuItem) {
 
 export function PublicOrderMenuView({ payload }: PublicOrderMenuViewProps) {
   const addItem = useGuestCartStore((state) => state.addItem);
+  const increase = useGuestCartStore((state) => state.increase);
+  const decrease = useGuestCartStore((state) => state.decrease);
   const items = useGuestCartStore((state) => state.items);
   const itemCount = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
@@ -153,85 +154,135 @@ export function PublicOrderMenuView({ payload }: PublicOrderMenuViewProps) {
             description="Try another category or search term."
           />
         ) : (
-          [...grouped.entries()].map(([catId, items]) => {
+          [...grouped.entries()].map(([catId, catItems]) => {
             const category = payload.categories.find((c) => c.id === catId);
             return (
               <section key={catId} className="space-y-3">
-                <h2 className="text-base font-semibold">
-                  {category?.name ?? "Menu"}
-                </h2>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((item) => {
+                <div className="flex items-center gap-3">
+                  <h2 className="shrink-0 text-base font-bold tracking-tight">
+                    {category?.name ?? "Menu"}
+                  </h2>
+                  <div className="h-px flex-1 bg-border/80" />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {catItems.map((item) => {
                     const price = displayPrice(item);
+                    const cartLine = items.find(
+                      (c) =>
+                        c.menuItemId === item.id &&
+                        (!c.customizations || c.customizations.length === 0)
+                    );
+                    const qtyInCart = cartLine?.quantity ?? 0;
+
                     return (
                       <article
                         key={item.id}
-                        className="flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-150 hover:border-primary/40 hover:shadow-md"
+                        className="group flex flex-col rounded-2xl border border-border/80 bg-card p-2 shadow-sm transition-all duration-150 hover:border-primary/40 hover:shadow-md"
                       >
+                        <div className="relative">
+                          <button
+                            type="button"
+                            className="block w-full overflow-hidden rounded-xl bg-muted/60 text-left"
+                            onClick={() => setSelectedItem(item)}
+                          >
+                            <div className="aspect-[4/3] w-full">
+                              {item.image ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={item.image}
+                                  alt={item.name}
+                                  className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className="flex size-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted/60 to-accent/20 text-primary/70">
+                                  <UtensilsCrossed
+                                    className="size-8 stroke-[1.5]"
+                                    aria-hidden
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </button>
+
+                          {!item.isAvailable ? (
+                            <span className="absolute bottom-2 right-2 rounded-lg bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground shadow">
+                              Sold out
+                            </span>
+                          ) : qtyInCart > 0 && cartLine ? (
+                            <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-lg bg-primary px-1.5 py-1 text-primary-foreground shadow-md">
+                              <button
+                                type="button"
+                                aria-label={`Decrease ${item.name}`}
+                                onClick={() => decrease(cartLine.key)}
+                                className="flex size-5 items-center justify-center rounded hover:bg-primary-foreground/20"
+                              >
+                                <Minus className="size-3" />
+                              </button>
+                              <span className="min-w-4 text-center text-xs font-bold">
+                                {qtyInCart}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Increase ${item.name}`}
+                                onClick={() => increase(cartLine.key)}
+                                className="flex size-5 items-center justify-center rounded hover:bg-primary-foreground/20"
+                              >
+                                <Plus className="size-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleQuickAdd(item)}
+                              className="absolute bottom-2 right-2 rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-md transition-transform active:scale-95"
+                            >
+                              {item.customizationGroups?.length
+                                ? "Customize"
+                                : "Add"}
+                            </button>
+                          )}
+                        </div>
+
                         <button
                           type="button"
-                          className="text-left"
                           onClick={() => setSelectedItem(item)}
+                          className="mt-2.5 flex flex-1 flex-col justify-between px-1 pb-1 text-left"
                         >
-                          {item.image ? (
-                            <div className="relative aspect-[16/10] bg-muted">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={item.image}
-                                alt=""
-                                className="size-full object-cover"
-                                loading="lazy"
-                              />
-                            </div>
-                          ) : null}
-                          <div className="flex flex-wrap gap-1.5 px-3.5 pt-3">
-                              {item.isVeg ? (
-                                <DsBadge variant="success" size="sm">
-                                  <Leaf className="mr-1 size-3" aria-hidden />
-                                  Veg
-                                </DsBadge>
-                              ) : (
-                                <DsBadge variant="danger" size="sm">
-                                  Non-veg
-                                </DsBadge>
+                          <div className="flex items-start gap-1.5">
+                            <span
+                              className={cn(
+                                "mt-1 flex size-3.5 shrink-0 items-center justify-center rounded-[3px] border",
+                                item.isVeg
+                                  ? "border-emerald-600"
+                                  : "border-red-600"
                               )}
-                              {item.isFeatured ? (
-                                <DsBadge variant="warning" size="sm">
-                                  <Star className="mr-1 size-3" aria-hidden />
-                                  Popular
-                                </DsBadge>
-                              ) : null}
-                              {!item.isAvailable ? (
-                                <DsBadge variant="secondary" size="sm">
-                                  Unavailable
-                                </DsBadge>
-                              ) : null}
-                          </div>
-                          <div className="space-y-1 px-3.5 pb-1 pt-2">
-                            <h3 className="text-sm font-semibold leading-tight">
+                              aria-label={item.isVeg ? "Veg" : "Non-veg"}
+                            >
+                              <span
+                                className={cn(
+                                  "size-1.5 rounded-full",
+                                  item.isVeg ? "bg-emerald-600" : "bg-red-600"
+                                )}
+                              />
+                            </span>
+                            <h3 className="line-clamp-2 text-xs font-semibold leading-snug sm:text-sm">
                               {item.name}
                             </h3>
-                            <p className="line-clamp-2 text-xs text-muted-foreground">
-                              {item.shortDescription ||
-                                item.description ||
-                                "Chef special"}
-                            </p>
+                          </div>
+
+                          <div className="mt-2 flex items-center justify-between">
+                            <span className="text-xs font-bold text-foreground sm:text-sm">
+                              {formatMoney(price, currency)}
+                            </span>
+                            {item.isFeatured ? (
+                              <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                                Popular
+                              </span>
+                            ) : null}
                           </div>
                         </button>
-                        <div className="mt-auto flex items-center justify-between gap-2 p-3 pt-2">
-                          <div className="text-sm font-semibold">
-                            {formatMoney(price, currency)}
-                          </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="rounded-xl"
-                            disabled={!item.isAvailable}
-                            onClick={() => handleQuickAdd(item)}
-                          >
-                            {item.customizationGroups?.length ? "Customize" : "Add"}
-                          </Button>
-                        </div>
                       </article>
                     );
                   })}
