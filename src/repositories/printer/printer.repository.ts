@@ -246,7 +246,7 @@ export class PrinterRepository {
     const updated = await PrinterModel.findOneAndUpdate(
       filter,
       { $set: updateDoc },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -287,7 +287,7 @@ export class PrinterRepository {
     const updated = await PrinterModel.findOneAndUpdate(
       filter,
       { $set: { isDefault: true } },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();

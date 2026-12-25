@@ -13,6 +13,7 @@ export const defaultRestaurantSetupDraft = (): RestaurantSetupDraft => ({
     slug: "",
     ownerName: "",
     ownerEmail: "",
+    ownerPassword: "",
     ownerMobile: "",
     restaurantPhone: "",
     gstNumber: "",

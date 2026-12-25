@@ -330,7 +330,7 @@ async function updateRestaurantSettings(
     const doc = await RestaurantSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     // Keep Restaurant identity fields in sync when present
@@ -372,7 +372,7 @@ async function updateBranchSettings(
     const doc = await BranchSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeBranchSettings(doc!);
   } catch (error) {
@@ -394,7 +394,7 @@ async function updateTaxSettings(
     const doc = await TaxSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeTaxSettings(doc!);
   } catch (error) {
@@ -416,7 +416,7 @@ async function updateReceiptSettings(
     const doc = await ReceiptSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeReceiptSettings(doc!);
   } catch (error) {
@@ -438,7 +438,7 @@ async function updateInvoiceSettings(
     const doc = await InvoiceSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeInvoiceSettings(doc!);
   } catch (error) {
@@ -460,7 +460,7 @@ async function updatePrinterSettings(
     const doc = await PrinterSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializePrinterSettings(doc!);
   } catch (error) {
@@ -482,7 +482,7 @@ async function updateDeviceSettings(
     const doc = await DeviceSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeDeviceSettings(doc!);
   } catch (error) {
@@ -504,7 +504,7 @@ async function updateNotificationSettings(
     const doc = await NotificationSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeNotificationSettings(doc!);
   } catch (error) {
@@ -526,7 +526,7 @@ async function updateBrandSettings(
     const doc = await BrandSettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeBrandSettings(doc!);
   } catch (error) {
@@ -548,7 +548,7 @@ async function updateSecuritySettings(
     const doc = await SecuritySettingsModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeSecuritySettings(doc!);
   } catch (error) {
@@ -573,7 +573,7 @@ async function updateSystemPreferences(
     const doc = await SystemPreferencesModel.findOneAndUpdate(
       restaurantFilter(restaurantId),
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializeSystemPreferences(doc!);
   } catch (error) {

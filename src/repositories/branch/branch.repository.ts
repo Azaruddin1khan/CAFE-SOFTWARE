@@ -241,7 +241,7 @@ export const branchRepository = {
           restaurantId: toObjectId(restaurantId),
         }) as BranchFilter,
         { $set: update, $inc: { version: 1 } },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).exec();
 
       const resolved = asDocument(doc as BranchDocument | null);

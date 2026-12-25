@@ -258,7 +258,7 @@ export function InventoryDashboardShell({
               </div>
             </div>
             <p className="text-2xl font-black text-foreground mt-3">
-              ₹{summary.totalStockValuation.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              ₹{(summary?.totalStockValuation ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               Active inventory asset value

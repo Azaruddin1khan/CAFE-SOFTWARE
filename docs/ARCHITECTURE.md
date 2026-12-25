@@ -40,3 +40,4 @@ Client components must not import `models/` or Mongoose.
 - In-memory cache + Next.js `unstable_cache` wrappers
 - Security headers + CSP report-only
 - Production Docker / CI / Web Vitals reporting
+

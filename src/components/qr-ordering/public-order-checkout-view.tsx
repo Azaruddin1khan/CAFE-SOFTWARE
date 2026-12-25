@@ -15,7 +15,7 @@ import {
   buildPublicOrderStatusPath,
 } from "@/config/qr-ordering";
 import { createGuestOrderSchema } from "@/lib/validators/qr-ordering";
-import { useGuestCartStore } from "@/store/guest-cart-store";
+import { displaySummary, useGuestCartStore } from "@/store/guest-cart-store";
 import { toast } from "@/store/toast-store";
 
 type PublicOrderCheckoutViewProps = {
@@ -60,7 +60,7 @@ export function PublicOrderCheckoutView({
   const setLastTrackingToken = useGuestCartStore(
     (state) => state.setLastTrackingToken
   );
-  const summary = useGuestCartStore((state) => state.getSummary());
+  const summary = useMemo(() => displaySummary(items), [items]);
   const [isPending, startTransition] = useTransition();
   const [idempotencyKey] = useState(() => createIdempotencyKey());
 

@@ -426,7 +426,7 @@ export const orderRepository = {
           restaurantId: toObjectId(restaurantId),
         }) as OrderFilter,
         updateOps,
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).exec();
 
       const resolved = asDocument(doc as OrderDocument | null);
@@ -527,7 +527,7 @@ export const orderRepository = {
           },
           $inc: { version: 1 },
         },
-        { new: true }
+        { returnDocument: "after" }
       ).exec();
 
       const resolved = asDocument(doc as OrderDocument | null);

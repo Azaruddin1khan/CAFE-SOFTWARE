@@ -278,7 +278,7 @@ export const customerRepository = {
           restaurantId: toObjectId(restaurantId),
         }) as Filter,
         updateOps,
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).exec();
 
       return doc ? serializeCustomer(doc as CustomerDocument) : null;
@@ -308,7 +308,7 @@ export const customerRepository = {
           },
           $inc: { version: 1 },
         },
-        { new: true }
+        { returnDocument: "after" }
       ).exec();
       return doc ? serializeCustomer(doc as CustomerDocument) : null;
     } catch (error) {
@@ -443,7 +443,7 @@ export const customerRepository = {
           $set: { updatedBy: actorObjectId(createdBy) },
           $inc: { version: 1 },
         },
-        { new: true }
+        { returnDocument: "after" }
       ).exec();
       return doc ? serializeCustomer(doc as CustomerDocument) : null;
     } catch (error) {

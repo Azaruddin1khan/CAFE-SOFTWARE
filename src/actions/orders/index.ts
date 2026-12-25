@@ -17,6 +17,7 @@ import {
   updateOrderSchema,
 } from "@/lib/validators/order";
 import { orderRepository } from "@/repositories/order";
+import { syncBillForOrder } from "@/repositories/billing/billing.repository";
 import { resolveOrderActor } from "@/actions/orders/context";
 import { getOrderFormOptions } from "@/actions/orders/options";
 import type {
@@ -44,6 +45,10 @@ function mapDbError(error: unknown): OrderActionResult<never> {
 
 function revalidateOrderPaths(id?: string) {
   revalidatePath("/orders");
+  revalidatePath("/kitchen");
+  revalidatePath("/billing");
+  revalidatePath("/dashboard");
+  revalidatePath("/pos");
   if (id) {
     revalidatePath(`/orders/${id}`);
     revalidatePath(`/orders/${id}/edit`);
@@ -132,6 +137,7 @@ export async function createOrder(
       createdBy: actor.data.userId,
     });
 
+    await syncBillForOrder(order, actor.data.userId);
     revalidateOrderPaths(order.id);
     return orderSuccess(order);
   } catch (error) {
@@ -196,6 +202,7 @@ export async function updateOrder(
       return orderFailure("NOT_FOUND", "Order not found.");
     }
 
+    await syncBillForOrder(order, actor.data.userId);
     revalidateOrderPaths(order.id);
     return orderSuccess(order);
   } catch (error) {
@@ -323,6 +330,7 @@ export async function changeOrderStatus(
       return orderFailure("NOT_FOUND", "Order not found.");
     }
 
+    await syncBillForOrder(order, actor.data.userId);
     revalidateOrderPaths(order.id);
     return orderSuccess(order);
   } catch (error) {
@@ -386,6 +394,7 @@ export async function duplicateOrder(
       createdBy: actor.data.userId,
     });
 
+    await syncBillForOrder(order, actor.data.userId);
     revalidateOrderPaths(order.id);
     return orderSuccess(order);
   } catch (error) {

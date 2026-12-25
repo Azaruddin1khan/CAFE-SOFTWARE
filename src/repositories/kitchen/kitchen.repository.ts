@@ -243,7 +243,7 @@ export const kitchenRepository = {
         },
         $inc: { version: 1 },
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).exec();
 
     let resolvedOrder: RestaurantOrder | null = null;

@@ -62,6 +62,7 @@ export type RestaurantInformationSetupDraft = {
   slug: string;
   ownerName: string;
   ownerEmail: string;
+  ownerPassword?: string;
   ownerMobile: string;
   restaurantPhone: string;
   gstNumber?: string;

@@ -14,11 +14,16 @@ type PopularMenuCardProps = {
 export function PopularMenuCard({
   items,
   title = "Popular Menu",
-  description = "Top items placeholder — no live menu data",
+  description = "Top ordered items",
 }: PopularMenuCardProps) {
   return (
     <AppCard title={title} description={description} className="h-full shadow-sm">
-      <ul className="space-y-3">
+      {items.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No menu items yet. Add items in Menu Items to see top sellers.
+        </p>
+      ) : (
+        <ul className="space-y-3">
         {items.map((item, index) => (
           <motion.li
             key={item.id}
@@ -39,7 +44,8 @@ export function PopularMenuCard({
             <span className="text-sm font-semibold">{item.price}</span>
           </motion.li>
         ))}
-      </ul>
+        </ul>
+      )}
     </AppCard>
   );
 }

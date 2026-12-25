@@ -168,7 +168,7 @@ export const categoryRepository = {
           restaurantId: toObjectId(restaurantId),
         }) as CategoryFilter,
         { $set: update, $inc: { version: 1 } },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).exec();
 
       const resolved = asDocument(doc as CategoryDocument | null);
@@ -200,7 +200,7 @@ export const categoryRepository = {
           },
           $inc: { version: 1 },
         },
-        { new: true }
+        { returnDocument: "after" }
       ).exec();
 
       const resolved = asDocument(doc as CategoryDocument | null);

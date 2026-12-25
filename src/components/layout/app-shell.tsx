@@ -21,9 +21,10 @@ import { SIDEBAR_DEFAULT_WIDTH } from "@/constants/workspace";
 
 type AppShellProps = {
   children: ReactNode;
+  restaurantName?: string;
 };
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, restaurantName }: AppShellProps) {
   const { isMobileSidebarOpen, setMobileSidebarOpen, closeMobileSidebar } =
     useUiStore(
       useShallow((state) => ({
@@ -52,7 +53,7 @@ export function AppShell({ children }: AppShellProps) {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Navbar />
+        <Navbar restaurantName={restaurantName} />
         <WorkspaceTabSync />
         <WorkspaceTabs />
         <main className="flex min-h-0 flex-1 flex-col">

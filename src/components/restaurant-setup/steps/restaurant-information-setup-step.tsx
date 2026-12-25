@@ -6,6 +6,7 @@ import { Form } from "@/components/forms/form";
 import {
   EmailField,
   ImageUploadPlaceholder,
+  PasswordField,
   PhoneField,
   TextField,
   TextareaField,
@@ -86,6 +87,12 @@ export function RestaurantInformationSetupStep({
                 required
               />
             </FormRow>
+            <PasswordField
+              name="ownerPassword"
+              label="Owner Password"
+              placeholder="Min 6 characters (leave blank for Demo@12345)"
+              description="Password for the new restaurant owner login"
+            />
             <FormRow columns={2}>
               <PhoneField
                 name="ownerMobile"

@@ -334,7 +334,7 @@ async function update(
         restaurantId: toObjectId(restaurantId),
       }) as Filter,
       updateQuery,
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -384,7 +384,7 @@ async function softDelete(
           },
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();

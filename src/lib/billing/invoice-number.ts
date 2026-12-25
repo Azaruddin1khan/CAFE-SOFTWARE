@@ -17,7 +17,7 @@ export async function generateNextInvoiceNumber(
   const doc = await InvoiceSettingsModel.findOneAndUpdate(
     { restaurantId: rId },
     { $inc: { nextInvoiceNumber: 1 } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
   ).exec();
 
   const nextNumber = doc?.nextInvoiceNumber ?? 1;

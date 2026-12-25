@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { createGuestOrder } from "@/actions/qr-ordering";
 import { buildPublicMenuPath } from "@/config/qr-ordering";
 import { createGuestOrderSchema } from "@/lib/validators/qr-ordering";
-import { useGuestCartStore } from "@/store/guest-cart-store";
+import { displaySummary, useGuestCartStore } from "@/store/guest-cart-store";
 import { toast } from "@/store/toast-store";
 
 type PublicCheckoutViewProps = {
@@ -45,7 +45,7 @@ export function PublicCheckoutView({
   const items = useGuestCartStore((state) => state.items);
   const notes = useGuestCartStore((state) => state.notes);
   const clear = useGuestCartStore((state) => state.clear);
-  const summary = useGuestCartStore((state) => state.getSummary());
+  const summary = useMemo(() => displaySummary(items), [items]);
   const [isPending, startTransition] = useTransition();
   const [confirmed, setConfirmed] = useState<{
     orderNumber: string;

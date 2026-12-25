@@ -68,7 +68,15 @@ export const authConfig = {
     },
     session({ session, token }) {
       if (session.user) {
-        session.user.id = (token.id as string) ?? token.sub ?? "";
+        const legacyDemoMap: Record<string, string> = {
+          "demo-super-admin-id": "650000000000000000000011",
+          "demo-restaurant-owner-id": "650000000000000000000012",
+          "demo-manager-id": "650000000000000000000013",
+          "demo-cashier-id": "650000000000000000000014",
+          "demo-kitchen-id": "650000000000000000000015",
+        };
+        const rawId = (token.id as string) ?? token.sub ?? "";
+        session.user.id = legacyDemoMap[rawId] ?? rawId;
         session.user.role =
           (token.role as typeof session.user.role) ?? "manager";
         session.user.restaurantId =

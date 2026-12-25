@@ -290,7 +290,7 @@ export class IngredientRepository {
     const updated = await IngredientModel.findOneAndUpdate(
       filter,
       { $set: updateDoc },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();

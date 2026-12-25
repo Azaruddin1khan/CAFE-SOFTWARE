@@ -11,6 +11,7 @@ import {
 } from "@/lib/restaurant-setup";
 import { useRestaurantSetupStore } from "@/store/restaurant-setup-store";
 import { toast } from "@/store/toast-store";
+import { onboardRestaurantFromWizard } from "@/actions/admin";
 import type { RestaurantSetupStepStatus } from "@/types/restaurant-setup";
 
 export function useRestaurantSetup() {
@@ -60,8 +61,18 @@ export function useRestaurantSetup() {
     toast.success("Draft saved", "Progress is stored on this device.");
   }
 
-  /** Finish placeholder — no API / auth / payment. */
-  function finishSetup() {
+  async function finishSetup() {
+    const result = await onboardRestaurantFromWizard(draft);
+    if (!result.success) {
+      toast.error("Failed to create restaurant", result.error.message);
+      return;
+    }
+    toast.success(
+      "Restaurant onboarded",
+      `Owner ${result.data.ownerEmail} created with ${
+        draft.restaurant.ownerPassword?.trim() ? "your custom password" : "default password Demo@12345"
+      }.`
+    );
     completeSetup();
   }
 

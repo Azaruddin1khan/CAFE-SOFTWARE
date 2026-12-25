@@ -156,10 +156,10 @@ export function formatOrderDate(value: string): string {
   }).format(date);
 }
 
-export function formatOrderMoney(value: number): string {
-  return new Intl.NumberFormat(undefined, {
+export function formatOrderMoney(value: number, currency = "INR"): string {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency,
     minimumFractionDigits: 2,
   }).format(value);
 }

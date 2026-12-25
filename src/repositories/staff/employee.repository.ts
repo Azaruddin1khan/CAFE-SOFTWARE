@@ -222,7 +222,7 @@ async function update(
         restaurantId: toObjectId(restaurantId),
       }) as Filter,
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -255,7 +255,7 @@ async function softDelete(
           status: "terminated",
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();

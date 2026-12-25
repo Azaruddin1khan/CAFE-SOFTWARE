@@ -455,7 +455,7 @@ export const adminRepository = {
           createdBy: input.actorId ? toObjectId(input.actorId) : null,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     ).exec();
 
     await this.writeAudit({
@@ -578,7 +578,7 @@ export const adminRepository = {
     const doc = await UserModel.findOneAndUpdate(
       notDeletedFilter({ _id: toObjectId(input.id) }) as Filter,
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -875,7 +875,7 @@ export const adminRepository = {
           updatedBy: input.actorId ? toObjectId(input.actorId) : null,
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();

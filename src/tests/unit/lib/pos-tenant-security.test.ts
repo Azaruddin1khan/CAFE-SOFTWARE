@@ -40,7 +40,7 @@ describe("POS Multi-Tenant Security & Pricing Safety", () => {
       expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
         { restaurantId: expect.anything() },
         { $inc: { nextInvoiceNumber: 1 } },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
       );
 
       // 42 padded to 6 digits with branch code prefix

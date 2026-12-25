@@ -356,7 +356,7 @@ async function updateStatus(
     const doc = await NotificationModel.findOneAndUpdate(
       filter,
       { $set: update },
-      { new: true }
+      { returnDocument: "after" }
     );
     return doc ? serializeNotification(doc) : null;
   } catch (error) {
@@ -440,7 +440,7 @@ async function updatePreference(
     const doc = await NotificationPreferenceModel.findOneAndUpdate(
       filter,
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     );
     return serializePreference(doc!);
   } catch (error) {

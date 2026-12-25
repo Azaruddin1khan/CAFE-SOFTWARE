@@ -317,7 +317,7 @@ export const billRepository = {
           restaurantId: toObjectId(restaurantId),
         }) as Filter,
         { $set, $inc: { version: 1 } },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).exec();
 
       return doc ? withLabels(doc as BillDocument) : null;
@@ -975,7 +975,7 @@ export const billRepository = {
         },
         $inc: { version: 1 },
       },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
 
     for (const tender of input.tenders) {
@@ -1046,7 +1046,7 @@ export const billRepository = {
         },
         $inc: { version: 1 },
       },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
 
     if (billDoc.orderId) {
@@ -1492,3 +1492,133 @@ export const paymentRepository = {
     };
   },
 };
+
+function mapOrderPaymentMethodToBill(
+  method?: string | null
+): BillPaymentMethod {
+  if (method === "card" || method === "upi" || method === "cash") {
+    return method;
+  }
+  if (method === "other") return "upi";
+  return "cash";
+}
+
+/**
+ * Idempotently ensures a Bill (and Payment if paid) exists for an eligible order.
+ * Never creates duplicate bills or duplicate payments for the same order.
+ */
+export async function syncBillForOrder(
+  order: {
+    id: string;
+    restaurantId: string;
+    branchId?: string | null;
+    customerId?: string | null;
+    orderNumber: string;
+    status: string;
+    items: Array<{
+      menuItemId?: string | null;
+      name: string;
+      price: number;
+      quantity: number;
+      discount?: number;
+      tax?: number;
+      subtotal?: number;
+      notes?: string;
+    }>;
+    subtotal: number;
+    discount: number;
+    tax: number;
+    serviceCharge: number;
+    grandTotal: number;
+    paymentStatus: string;
+    paymentMethod?: string | null;
+    notes?: string;
+  },
+  actorUserId?: string | null
+): Promise<Bill | null> {
+  await connectToDatabase();
+  if (!isValidObjectId(order.id) || !isValidObjectId(order.restaurantId)) {
+    return null;
+  }
+
+  const shouldHaveBill =
+    order.paymentStatus === "paid" ||
+    order.paymentStatus === "partially-paid" ||
+    order.status === "completed" ||
+    order.status === "served";
+
+  const existingDoc = await BillModel.findOne(
+    notDeletedFilter({
+      restaurantId: toObjectId(order.restaurantId),
+      orderId: toObjectId(order.id),
+    }) as Filter
+  )
+    .lean()
+    .exec();
+
+  if (!existingDoc && !shouldHaveBill) {
+    return null;
+  }
+
+  let bill: Bill;
+  if (!existingDoc) {
+    const itemsSubtotal = order.items.reduce(
+      (sum, item) => sum + (item.subtotal ?? item.price * item.quantity),
+      0
+    );
+    const afterDiscount = Math.max(0, itemsSubtotal - (order.discount ?? 0));
+    const derivedTaxRate =
+      order.tax > 0 && afterDiscount > 0
+        ? Number(((order.tax / afterDiscount) * 100).toFixed(4))
+        : 0;
+
+    bill = await billRepository.create({
+      restaurantId: order.restaurantId,
+      branchId: order.branchId ?? null,
+      orderId: order.id,
+      customerId: order.customerId ?? null,
+      items: order.items.map((item) => ({
+        menuItemId: item.menuItemId ?? null,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        discount: item.discount ?? 0,
+        tax: item.tax ?? 0,
+        subtotal: item.subtotal ?? item.price * item.quantity,
+        notes: item.notes ?? "",
+        modifiers: [],
+      })),
+      discountType: "fixed",
+      discountValue: order.discount ?? 0,
+      taxType: "gst",
+      taxLabel: "GST",
+      taxRate: derivedTaxRate,
+      serviceCharge: order.serviceCharge ?? 0,
+      paymentStatus: "pending",
+      paymentMethod: mapOrderPaymentMethodToBill(order.paymentMethod),
+      notes: order.notes ?? "",
+      createdBy: actorUserId ?? null,
+    });
+  } else {
+    bill = await withLabels(existingDoc as unknown as BillDocument);
+  }
+
+  if (order.paymentStatus === "paid") {
+    const due = Math.max(0, (bill.grandTotal ?? 0) - (bill.amountPaid ?? 0));
+    if (due > 0.01) {
+      await paymentRepository.create({
+        restaurantId: order.restaurantId,
+        billId: bill.id,
+        amount: Math.round(due * 100) / 100,
+        method: mapOrderPaymentMethodToBill(order.paymentMethod),
+        reference: `ORD-${order.orderNumber}`,
+        notes: "Synced from order payment",
+        createdBy: actorUserId ?? null,
+      });
+      const refreshed = await billRepository.findById(bill.id, order.restaurantId);
+      if (refreshed) bill = refreshed;
+    }
+  }
+
+  return bill;
+}

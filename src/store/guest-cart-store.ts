@@ -59,7 +59,7 @@ function makeKey(
   return `${menuItemId ?? "custom"}:${name}:${customizationKey}`;
 }
 
-function displaySummary(items: GuestCartItem[]): GuestOrderSummary {
+export function displaySummary(items: GuestCartItem[]): GuestOrderSummary {
   const subtotal = items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
@@ -100,6 +100,16 @@ export const useGuestCartStore = create<GuestCartState>()(
             items: [],
             notes: "",
           });
+          return;
+        }
+        if (
+          current.tableToken === input.tableToken &&
+          current.restaurantSlug === input.restaurantSlug &&
+          current.restaurantName === input.restaurantName &&
+          current.branchName === input.branchName &&
+          current.tableLabel === input.tableLabel &&
+          current.currency === input.currency
+        ) {
           return;
         }
         set({

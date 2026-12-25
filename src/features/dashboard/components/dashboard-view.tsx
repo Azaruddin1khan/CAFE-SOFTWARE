@@ -16,15 +16,8 @@ import {
 } from "@/components/dashboard";
 import { RecentOrdersTable } from "@/features/dashboard/components/recent-orders-table";
 import { QuickActions } from "@/features/dashboard/components/quick-actions";
-import {
-  RESTAURANT_PLACEHOLDER_NAME,
-  dashboardStats,
-  salesPeriodOptions,
-  salesChartBars,
-  todaySummary,
-  popularMenuItems,
-  kitchenActivity,
-} from "@/features/dashboard/data/dummy-data";
+import { salesPeriodOptions } from "@/features/dashboard/data/dummy-data";
+import type { DashboardData } from "@/features/dashboard/data/get-dashboard-data";
 
 const statIcons: Record<string, ReactNode> = {
   revenue: <DollarSign className="size-4" />,
@@ -33,13 +26,17 @@ const statIcons: Record<string, ReactNode> = {
   customers: <Users className="size-4" />,
 };
 
-export function DashboardView() {
+type DashboardViewProps = {
+  data: DashboardData;
+};
+
+export function DashboardView({ data }: DashboardViewProps) {
   return (
     <PageContainer className="gap-6">
-      <WelcomeHeader restaurantName={RESTAURANT_PLACEHOLDER_NAME} />
+      <WelcomeHeader restaurantName={data.restaurantName} />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {dashboardStats.map((stat) => (
+        {data.stats.map((stat) => (
           <StatCard
             key={stat.id}
             title={stat.title}
@@ -56,14 +53,14 @@ export function DashboardView() {
         <div className="xl:col-span-2">
           <SalesOverviewCard
             periods={salesPeriodOptions}
-            barsByPeriod={salesChartBars}
+            barsByPeriod={data.salesBarsByPeriod}
           />
         </div>
-        <TodaySummaryCard items={todaySummary} />
+        <TodaySummaryCard items={data.todaySummary} />
       </section>
 
       <section>
-        <RecentOrdersTable />
+        <RecentOrdersTable orders={data.recentOrders} />
       </section>
 
       <section>
@@ -71,8 +68,8 @@ export function DashboardView() {
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <PopularMenuCard items={popularMenuItems} />
-        <KitchenActivityCard items={kitchenActivity} />
+        <PopularMenuCard items={data.popularMenuItems} />
+        <KitchenActivityCard items={data.kitchenActivity} />
       </section>
     </PageContainer>
   );

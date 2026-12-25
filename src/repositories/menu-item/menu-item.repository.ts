@@ -250,7 +250,7 @@ export const menuItemRepository = {
           restaurantId: toObjectId(restaurantId),
         }) as MenuItemFilter,
         { $set: update, $inc: { version: 1 } },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       ).exec();
 
       const resolved = asDocument(doc as MenuItemDocument | null);
@@ -286,7 +286,7 @@ export const menuItemRepository = {
           },
           $inc: { version: 1 },
         },
-        { new: true }
+        { returnDocument: "after" }
       ).exec();
 
       const resolved = asDocument(doc as MenuItemDocument | null);

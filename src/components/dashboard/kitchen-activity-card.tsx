@@ -21,11 +21,16 @@ const toneStyles = {
 export function KitchenActivityCard({
   items,
   title = "Kitchen Activity",
-  description = "Live floor timeline placeholder",
+  description = "Latest order updates",
 }: KitchenActivityCardProps) {
   return (
     <AppCard title={title} description={description} className="h-full shadow-sm">
-      <ol className="relative space-y-4 border-l border-border pl-4">
+      {items.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          No kitchen activity yet.
+        </p>
+      ) : (
+        <ol className="relative space-y-4 border-l border-border pl-4">
         {items.map((item, index) => (
           <motion.li
             key={item.id}
@@ -52,7 +57,8 @@ export function KitchenActivityCard({
             </div>
           </motion.li>
         ))}
-      </ol>
+        </ol>
+      )}
     </AppCard>
   );
 }

@@ -10,7 +10,7 @@ import { DsBadge } from "@/components/badges/ds-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buildPublicOrderPath } from "@/config/qr-ordering";
-import { useGuestCartStore } from "@/store/guest-cart-store";
+import { displaySummary, useGuestCartStore } from "@/store/guest-cart-store";
 import { toast } from "@/store/toast-store";
 import { cn } from "@/lib/utils";
 import type { PublicOrderingPayload } from "@/types/qr-ordering";
@@ -38,10 +38,12 @@ function displayPrice(item: MenuItem) {
 
 export function PublicOrderMenuView({ payload }: PublicOrderMenuViewProps) {
   const addItem = useGuestCartStore((state) => state.addItem);
-  const itemCount = useGuestCartStore((state) =>
-    state.items.reduce((sum, item) => sum + item.quantity, 0)
+  const items = useGuestCartStore((state) => state.items);
+  const itemCount = useMemo(
+    () => items.reduce((sum, item) => sum + item.quantity, 0),
+    [items]
   );
-  const summary = useGuestCartStore((state) => state.getSummary());
+  const summary = useMemo(() => displaySummary(items), [items]);
   const [q, setQ] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);

@@ -51,17 +51,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Local development demo fallback for instant offline/local testing
         const isDemoLoginEnabled = process.env.NODE_ENV === "development" || process.env.ENABLE_DEMO_LOGIN === "true";
         if (isDemoLoginEnabled && parsed.data.password === "Demo@12345") {
-          const demoRoles: Record<string, { role: any; name: string }> = {
-            "admin@dineflow.local": { role: "super-admin", name: "Super Admin (Demo)" },
-            "owner@dineflow.local": { role: "restaurant-owner", name: "Restaurant Owner (Demo)" },
-            "manager@dineflow.local": { role: "manager", name: "Manager (Demo)" },
-            "cashier@dineflow.local": { role: "cashier", name: "Cashier (Demo)" },
-            "kitchen@dineflow.local": { role: "kitchen", name: "Kitchen Staff (Demo)" },
+          const demoRoles: Record<string, { id: string; role: any; name: string }> = {
+            "admin@dineflow.local": { id: "650000000000000000000011", role: "super-admin", name: "Super Admin (Demo)" },
+            "owner@dineflow.local": { id: "650000000000000000000012", role: "restaurant-owner", name: "Restaurant Owner (Demo)" },
+            "manager@dineflow.local": { id: "650000000000000000000013", role: "manager", name: "Manager (Demo)" },
+            "cashier@dineflow.local": { id: "650000000000000000000014", role: "cashier", name: "Cashier (Demo)" },
+            "kitchen@dineflow.local": { id: "650000000000000000000015", role: "kitchen", name: "Kitchen Staff (Demo)" },
           };
 
           if (demoRoles[email]) {
             return {
-              id: `demo-${demoRoles[email].role}-id`,
+              id: demoRoles[email].id,
               email,
               name: demoRoles[email].name,
               role: demoRoles[email].role as any,

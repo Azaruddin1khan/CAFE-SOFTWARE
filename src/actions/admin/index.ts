@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isDatabaseError } from "@/lib/database";
+import bcrypt from "bcryptjs";
+import { connectToDatabase, isDatabaseError } from "@/lib/database";
+import { RestaurantModel } from "@/models/restaurant/restaurant.model";
+import { BranchModel } from "@/models/branch/branch.model";
+import { UserModel } from "@/models/user";
+import { RestaurantTableModel } from "@/models/restaurant-table";
+import type { RestaurantSetupDraft } from "@/types/restaurant-setup";
 import { adminFailure, adminSuccess, zodFieldErrors } from "@/lib/admin";
 import {
   adminAssignPlanSchema,
@@ -590,6 +596,132 @@ export async function getAdminSubscriptionsOverview(): Promise<
       subscriptionRepository.findPlans({ activeOnly: true }),
     ]);
     return adminSuccess({ tenants: tenants.items, plans });
+  } catch (error) {
+    return mapDbError(error);
+  }
+}
+
+export async function onboardRestaurantFromWizard(
+  draft: RestaurantSetupDraft
+): Promise<
+  AdminActionResult<{
+    restaurantId: string;
+    ownerEmail: string;
+  }>
+> {
+  const actor = await resolveAdminActor(["admin.restaurants"]);
+  if (!actor.success) return actor;
+
+  const restaurantName = draft.restaurant.restaurantName?.trim();
+  const ownerName = draft.restaurant.ownerName?.trim();
+  const ownerEmail = draft.restaurant.ownerEmail?.trim().toLowerCase();
+
+  if (!restaurantName || !ownerName || !ownerEmail) {
+    return adminFailure(
+      "VALIDATION_ERROR",
+      "Restaurant name, owner name, and owner email are required."
+    );
+  }
+
+  try {
+    await connectToDatabase();
+
+    const baseSlug = (
+      draft.restaurant.slug ||
+      restaurantName.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+    ).replace(/^-|-$/g, "");
+    const existingSlug = await RestaurantModel.findOne({ slug: baseSlug })
+      .lean()
+      .exec();
+    const finalSlug = existingSlug
+      ? `${baseSlug}-${Date.now().toString().slice(-4)}`
+      : baseSlug;
+
+    const planMap: Record<string, "free" | "starter" | "pro" | "enterprise"> = {
+      trial: "free",
+      basic: "starter",
+      pro: "pro",
+      premium: "enterprise",
+    };
+    const mappedPlan = planMap[draft.subscription?.planId ?? "pro"] ?? "pro";
+
+    const restaurant = await RestaurantModel.create({
+      name: restaurantName,
+      slug: finalSlug,
+      email: ownerEmail,
+      phone: draft.restaurant.restaurantPhone || draft.restaurant.ownerMobile || "",
+      address: draft.location.address || "",
+      city: draft.location.city || "",
+      state: draft.location.state || "",
+      country: draft.location.country || "IN",
+      currency: draft.location.currency || "INR",
+      timezone: draft.location.timezone || "Asia/Kolkata",
+      subscriptionPlan: mappedPlan,
+      subscriptionStatus: "active",
+      isActive: true,
+    });
+
+    const restaurantId = String(restaurant._id);
+
+    const existingUser = await UserModel.findOne({ email: ownerEmail })
+      .lean()
+      .exec();
+    if (!existingUser) {
+      const rawPassword = draft.restaurant.ownerPassword?.trim() || "Demo@12345";
+      const hashedPassword = await bcrypt.hash(rawPassword, 10);
+      await UserModel.create({
+        restaurantId,
+        name: ownerName,
+        email: ownerEmail,
+        password: hashedPassword,
+        phone: draft.restaurant.ownerMobile || "",
+        role: "restaurant-owner",
+        status: "active",
+        mustChangePassword: false,
+      });
+    }
+
+    const branch = await BranchModel.create({
+      restaurantId,
+      name: draft.branch?.branchName?.trim() || "Main Branch",
+      branchCode: "MAIN-01",
+      isMainBranch: true,
+      email: ownerEmail,
+      phone: draft.branch?.branchPhone || draft.restaurant.restaurantPhone || "",
+      address: draft.branch?.branchAddress || draft.location.address || "",
+      city: draft.location.city || "",
+      state: draft.location.state || "",
+      country: draft.location.country || "IN",
+      postalCode: draft.location.postalCode || "000000",
+      timezone: draft.location.timezone || "Asia/Kolkata",
+      currency: draft.location.currency || "INR",
+      status: "active",
+    });
+
+    const tableCount = Math.min(
+      50,
+      Math.max(0, Number(draft.tables?.totalTables ?? 0))
+    );
+    if (tableCount > 0) {
+      const tables = Array.from({ length: tableCount }, (_, idx) => ({
+        restaurantId,
+        branchId: String(branch._id),
+        tableNumber: `T-${String(idx + 1).padStart(2, "0")}`,
+        tableName: `Table ${idx + 1}`,
+        capacity: 4,
+        shape: "square",
+        status: "available",
+        displayOrder: idx + 1,
+        isActive: true,
+      }));
+      await RestaurantTableModel.insertMany(tables);
+    }
+
+    revalidateAdmin();
+    return adminSuccess({
+      restaurantId: String(restaurant._id),
+      ownerEmail,
+    });
   } catch (error) {
     return mapDbError(error);
   }

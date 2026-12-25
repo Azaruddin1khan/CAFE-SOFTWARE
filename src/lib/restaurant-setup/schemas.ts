@@ -23,6 +23,13 @@ export const restaurantInformationSetupSchema = z.object({
   slug: slugValidator,
   ownerName: nameValidator,
   ownerEmail: emailValidator,
+  ownerPassword: z
+    .string()
+    .trim()
+    .min(6, "Password must be at least 6 characters")
+    .max(120)
+    .optional()
+    .or(z.literal("")),
   ownerMobile: phoneValidator,
   restaurantPhone: phoneValidator,
   gstNumber: optionalTrimmed,

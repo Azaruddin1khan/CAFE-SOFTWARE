@@ -1,23 +1,63 @@
 "use client";
 
-import { Menu, Store } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, LogOut, Menu, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/hooks/auth";
+import { APP_ROLE_LABELS } from "@/lib/auth/roles";
 import { useUiStore } from "@/store/ui-store";
 import { BreadcrumbNav } from "@/components/layout/breadcrumb-nav";
 import { NotificationBell } from "@/components/notifications";
 import { GlobalSearch } from "@/components/search";
 import { ThemeToggle } from "@/components/theme";
 
-const RESTAURANT_PLACEHOLDER = "Sunrise Cafe";
+const RESTAURANT_FALLBACK = "DineFlow";
 const USER_PLACEHOLDER = {
   initials: "AD",
   name: "Alex Doe",
   role: "Manager",
 };
 
-export function Navbar() {
+type NavbarProps = {
+  restaurantName?: string;
+};
+
+export function Navbar({ restaurantName }: NavbarProps) {
   const openMobileSidebar = useUiStore((state) => state.openMobileSidebar);
+  const { user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  const displayName = user?.name || USER_PLACEHOLDER.name;
+  const displayRole =
+    (user?.role && APP_ROLE_LABELS[user.role]) ||
+    user?.role ||
+    USER_PLACEHOLDER.role;
+  const initials = displayName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || USER_PLACEHOLDER.initials;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
@@ -39,7 +79,7 @@ export function Navbar() {
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-medium leading-none">
-                {RESTAURANT_PLACEHOLDER}
+                {restaurantName || RESTAURANT_FALLBACK}
               </p>
               <p className="truncate text-xs text-muted-foreground">Restaurant</p>
             </div>
@@ -62,14 +102,59 @@ export function Navbar() {
 
           <Separator orientation="vertical" className="mx-1 hidden h-6 sm:block" />
 
-          <div className="flex items-center gap-2 pl-1">
-            <div className="flex size-8 items-center justify-center rounded-xl bg-primary text-xs font-semibold text-primary-foreground">
-              {USER_PLACEHOLDER.initials}
-            </div>
-            <div className="hidden sm:block">
-              <p className="text-sm font-medium leading-none">{USER_PLACEHOLDER.name}</p>
-              <p className="text-xs text-muted-foreground">{USER_PLACEHOLDER.role}</p>
-            </div>
+          <div className="relative pl-1" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-semibold text-primary-foreground">
+                {initials}
+              </div>
+              <div className="hidden min-w-0 max-w-[140px] sm:block">
+                <p className="truncate text-sm font-medium leading-tight">
+                  {displayName}
+                </p>
+                <p className="truncate text-xs text-muted-foreground leading-tight">
+                  {displayRole}
+                </p>
+              </div>
+              <ChevronDown
+                className={`hidden size-3.5 shrink-0 text-muted-foreground transition-transform sm:block ${
+                  menuOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden
+              />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-56 origin-top-right rounded-xl border border-border bg-card p-1.5 text-card-foreground shadow-lg z-50"
+              >
+                <div className="px-2.5 py-2">
+                  <p className="truncate text-sm font-medium">{displayName}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {user?.email || displayRole}
+                  </p>
+                </div>
+                <Separator className="my-1" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    void logout();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+                >
+                  <LogOut className="size-4" aria-hidden />
+                  <span>Logout</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -77,7 +162,7 @@ export function Navbar() {
       <div className="border-t border-border px-4 py-2 md:hidden">
         <div className="mb-2 flex items-center gap-2 sm:hidden">
           <Store className="size-3.5 text-muted-foreground" aria-hidden />
-          <span className="truncate text-xs font-medium">{RESTAURANT_PLACEHOLDER}</span>
+          <span className="truncate text-xs font-medium">{restaurantName || RESTAURANT_FALLBACK}</span>
         </div>
         <BreadcrumbNav />
       </div>

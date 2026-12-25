@@ -250,7 +250,7 @@ export class InventoryConsumptionService {
           branchId: isValidObjectId(branchId) ? toObjectId(branchId) : branchId,
         },
         { $inc: { currentStock: -totalNormalizedRequired } },
-        { new: true }
+        { returnDocument: "after" }
       );
 
       const beforeStock = ingredient.currentStock;
@@ -351,7 +351,7 @@ export class InventoryConsumptionService {
           branchId: isValidObjectId(branchId) ? toObjectId(branchId) : branchId,
         } as any,
         { $inc: { currentStock: mov.normalizedQuantity } },
-        { new: true }
+        { returnDocument: "after" }
       );
 
       const beforeStock = updated ? updated.currentStock - mov.normalizedQuantity : 0;

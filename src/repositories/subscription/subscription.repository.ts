@@ -117,7 +117,7 @@ async function upsertFeatureAccess(
         createdBy: optionalRef(userId),
       },
     },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   ).exec();
   return serializeFeatureAccess(doc);
 }
@@ -325,7 +325,7 @@ export const subscriptionRepository = {
     const doc = await SubscriptionPlanModel.findOneAndUpdate(
       notDeletedFilter({ _id: toObjectId(id) }) as Filter,
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -348,7 +348,7 @@ export const subscriptionRepository = {
           updatedBy: optionalRef(userId),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -533,7 +533,7 @@ export const subscriptionRepository = {
             updatedBy: optionalRef(input.userId),
           },
         },
-        { new: true }
+        { returnDocument: "after" }
       ).exec();
 
       if (!doc) {
@@ -582,7 +582,7 @@ export const subscriptionRepository = {
           updatedBy: optionalRef(input.userId),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
 
     if (!doc) {
@@ -655,7 +655,7 @@ export const subscriptionRepository = {
               updatedBy: optionalRef(input.userId),
             },
       },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
 
     if (!doc) {
@@ -714,7 +714,7 @@ export const subscriptionRepository = {
           updatedBy: optionalRef(input.userId),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
 
     if (!doc) {
@@ -780,7 +780,7 @@ export const subscriptionRepository = {
           updatedBy: optionalRef(input.userId),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     ).exec();
 
     if (!doc) {
@@ -929,7 +929,7 @@ export const subscriptionRepository = {
           periodKey,
         },
       },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     ).exec();
 
     return serializeUsage(doc);

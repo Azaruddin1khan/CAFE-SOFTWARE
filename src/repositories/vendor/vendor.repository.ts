@@ -160,7 +160,7 @@ async function update(
         restaurantId: toObjectId(restaurantId),
       }) as Filter,
       { $set },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();
@@ -193,7 +193,7 @@ async function softDelete(
           updatedBy: actorObjectId(deletedBy),
         },
       },
-      { new: true }
+      { returnDocument: "after" }
     )
       .lean()
       .exec();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { PublicOrderShell } from "@/components/qr-ordering/public-order-shell";
@@ -8,7 +9,7 @@ import { AppCard } from "@/components/cards/app-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buildPublicOrderPath } from "@/config/qr-ordering";
-import { useGuestCartStore } from "@/store/guest-cart-store";
+import { displaySummary, useGuestCartStore } from "@/store/guest-cart-store";
 
 type PublicOrderCartViewProps = {
   tableToken: string;
@@ -45,7 +46,7 @@ export function PublicOrderCartView({
   const removeItem = useGuestCartStore((state) => state.removeItem);
   const setItemNotes = useGuestCartStore((state) => state.setItemNotes);
   const setNotes = useGuestCartStore((state) => state.setNotes);
-  const summary = useGuestCartStore((state) => state.getSummary());
+  const summary = useMemo(() => displaySummary(items), [items]);
 
   return (
     <PublicOrderShell
